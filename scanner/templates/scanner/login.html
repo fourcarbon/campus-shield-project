@@ -1,0 +1,59 @@
+{% extends "scanner/base.html" %}
+
+{% block title %}Login — Campus Shield{% endblock %}
+
+{% block content %}
+<style>
+  .auth-card {
+    max-width: 460px;
+    margin: 2rem auto;
+  }
+  .auth-card form p {
+    margin-bottom: 1rem;
+  }
+  .auth-card input {
+    width: 100%;
+    padding: 0.75rem 0.9rem;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-solid);
+    color: var(--text);
+    margin-top: 0.35rem;
+  }
+  .auth-submit {
+    width: 100%;
+    padding: 0.85rem;
+    border: none;
+    border-radius: 12px;
+    background: var(--btn-gradient);
+    color: var(--btn-text);
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    margin-top: 0.5rem;
+  }
+</style>
+
+<div class="card auth-card">
+  <h1 style="margin-top: 0;">Login</h1>
+  <p style="color: var(--muted);">Sign in to scan links and files and view your history.</p>
+
+  {% if limit_error %}
+    <div class="error-box">{{ limit_error }}</div>
+  {% endif %}
+
+  {% if form.non_field_errors %}
+    <div class="error-box">{{ form.non_field_errors }}</div>
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="auth-submit">Login</button>
+  </form>
+
+  <p style="margin-top: 1rem; font-size: 0.92rem; color: var(--muted);">
+    New to Campus Shield? <a href="{% url 'signup' %}" style="color: var(--blue); font-weight: 600;">Create an account</a>
+  </p>
+</div>
+{% endblock %}

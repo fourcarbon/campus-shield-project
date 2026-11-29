@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Campus Shield{% endblock %}</title>
+  <script>
+    (function () {
+      const saved = localStorage.getItem("campus_shield_theme");
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const theme = saved || (prefersDark ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <style>
+    :root,
+    html[data-theme="light"] {
+      --bg: #f6f8fc;
+      --surface: rgba(255, 255, 255, 0.92);
+      --surface-solid: #ffffff;
+      --paper-back: #eef2f8;
+      --paper-mid: #f8fafc;
+      --paper-front: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: rgba(15, 23, 42, 0.14);
+
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --blue: #2563eb;
+      --ambient-tint: rgba(37, 99, 235, 0.06);
+      --ambient-glow: rgba(245, 158, 11, 0.14);
+
+      --btn-gradient: linear-gradient(120deg, #ef4444 0%, #f59e0b 52%, #2563eb 100%);
+      --btn-text: #ffffff;
+      --shadow: 0 14px 36px rgba(15, 23, 42, 0.09);
+      --paper-shadow-deep: 0 22px 45px rgba(15, 23, 42, 0.14), 0 4px 12px rgba(15, 23, 42, 0.08);
+      --paper-shadow-layer: 0 10px 24px rgba(15, 23, 42, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      --error-bg: rgba(239, 68, 68, 0.1);
+      --error-border: rgba(239, 68, 68, 0.35);
+      --error-text: #b91c1c;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090d16;
+      --surface: rgba(17, 24, 39, 0.9);
+      --surface-solid: #111827;
+      --paper-back: #0d1322;
+      --paper-mid: #131c31;
+      --paper-front: #182238;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(248, 250, 252, 0.14);
+
+      --red: #f87171;
+      --yellow: #fbbf24;
+      --blue: #60a5fa;
+      --ambient-tint: rgba(96, 165, 250, 0.08);
+      --ambient-glow: rgba(251, 191, 36, 0.12);
+
+      --btn-gradient: linear-gradient(120deg, #f43f5e 0%, #f59e0b 50%, #3b82f6 100%);
+      --btn-text: #090d16;
+      --shadow: 0 18px 44px rgba(0, 0, 0, 0.48);
+      --paper-shadow-deep: 0 24px 50px rgba(0, 0, 0, 0.62), 0 4px 14px rgba(0, 0, 0, 0.35);
+      --paper-shadow-layer: 0 12px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      --error-bg: rgba(248, 113, 113, 0.14);
+      --error-border: rgba(248, 113, 113, 0.38);
+      --error-text: #fca5a5;
+    }
+
+    /* Ambient lighting modes */
+    html[data-lighting="amber"][data-theme="light"] {
+      --ambient-tint: rgba(245, 158, 11, 0.09);
+      --ambient-glow: rgba(239, 68, 68, 0.14);
+    }
+    html[data-lighting="amber"][data-theme="dark"] {
+      --ambient-tint: rgba(251, 191, 36, 0.09);
+      --ambient-glow: rgba(244, 63, 94, 0.15);
+    }
+    html[data-lighting="cobalt"][data-theme="light"] {
+      --ambient-tint: rgba(37, 99, 235, 0.09);
+      --ambient-glow: rgba(37, 99, 235, 0.16);
+    }
+    html[data-lighting="cobalt"][data-theme="dark"] {
+      --ambient-tint: rgba(59, 130, 246, 0.11);
+      --ambient-glow: rgba(96, 165, 250, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    /* Three.js 3D Layered Papercut Parallax Canvas */
+    #threeParallaxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: -2;
+      pointer-events: none;
+    }
+
+    .ambient-wash {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 18% 15%, var(--ambient-glow), transparent 48%),
+        radial-gradient(circle at 82% 78%, var(--ambient-tint), transparent 55%);
+      transition: background 0.45s ease;
+    }
+
+    header {
+      padding: 1.05rem 1.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .brand {
+      font-weight: 800;
+      font-size: 1.1rem;
+      text-decoration: none;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, var(--red), var(--yellow), var(--blue));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      transition: transform 0.25s ease;
+    }
+
+    .brand:hover {
+      transform: scale(1.03);
+    }
+
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 0.95rem;
+      flex-wrap: wrap;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    nav a {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.94rem;
+      font-weight: 600;
+      position: relative;
+      transition: color 0.2s ease;
+    }
+
+    nav a:hover {
+      color: var(--text);
+    }
+
+    nav a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: -4px;
+      width: 0;
+      height: 2px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--red), var(--yellow), var(--blue));
+      transition: width 0.25s ease;
+    }
+
+    nav a:hover::after {
+      width: 100%;
+    }
+
+    .pill-control {
+      border: 1px solid var(--border);
+      background: var(--surface-solid);
+      color: var(--text);
+      padding: 0.42rem 0.78rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      transition: transform 0.18s ease, border-color 0.25s ease, background-color 0.25s ease;
+    }
+
+    .pill-control:hover {
+      transform: translateY(-1px);
+      border-color: var(--blue);
+    }
+
+    .pill-control:active {
+      transform: scale(0.97);
+    }
+
+    .pill-control[aria-pressed="false"] {
+      opacity: 0.65;
+    }
+
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.85rem;
+      box-shadow: var(--paper-shadow-deep);
+      transition: background-color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .error-box {
+      margin-top: 1.25rem;
+      padding: 0.95rem 1.15rem;
+      border-radius: 12px;
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--error-text);
+      font-size: 0.95rem;
+    }
+
+    .report-box {
+      margin-top: 1.5rem;
+      padding-top: 1.3rem;
+      border-top: 1px dashed var(--border);
+      white-space: pre-wrap;
+      font-size: 0.98rem;
+      line-height: 1.7;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="threeParallaxCanvas" aria-hidden="true"></canvas>
+  <div class="ambient-wash" aria-hidden="true"></div>
+
+  <header>
+    <a class="brand" href="{% url 'home' %}" data-paper-sound="click">Campus Shield</a>
+    <div class="nav-group">
+      <nav>
+        <a href="{% url 'home' %}" data-paper-sound="click">Home</a>
+        {% if user.is_authenticated %}
+          <a href="{% url 'history' %}" data-paper-sound="click">History</a>
+        {% endif %}
+        <a href="{% url 'about' %}" data-paper-sound="click">About</a>
+        {% if user.is_authenticated %}
+          <a href="{% url 'logout' %}" data-paper-sound="click">Logout</a>
+        {% else %}
+          <a href="{% url 'login' %}" data-paper-sound="click">Login</a>
+          <a href="{% url 'signup' %}" data-paper-sound="click">Sign Up</a>
+        {% endif %}
+      </nav>
+
+      <button type="button" id="lightingToggle" class="pill-control" title="Cycle ambient lighting mood" aria-label="Cycle ambient lighting mood">
+        <span id="lightingIcon">✨</span>
+        <span id="lightingLabel">Studio</span>
+      </button>
+
+      <button type="button" id="soundToggle" class="pill-control" aria-pressed="true" title="Toggle synthesized paper sound effects" aria-label="Toggle paper sound effects">
+        <span id="soundIcon">🔊</span>
+        <span id="soundLabel">Paper SFX</span>
+      </button>
+
+      <button type="button" id="themeToggle" class="pill-control" aria-label="Toggle day and night theme">
+        <span id="themeIcon">🌙</span>
+        <span id="themeLabel">Night</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <script>
+    (function () {
+      // --- Synthesized Web Audio Paper Feedback Engine ---
+      const PaperAudio = (function () {
+        let ctx = null;
+        let enabled = localStorage.getItem("campus_shield_paper_sfx") !== "false";
+
+        function ensureContext() {
+          if (!enabled) return null;
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          if (!ctx) ctx = new AudioCtx();
+          if (ctx.state === "suspended") ctx.resume().catch(() => {});
+          return ctx;
+        }
+
+        function playRustle(duration = 0.085, peakGain = 0.06, centerFreq = 1850) {
+          const ac = ensureContext();
+          if (!ac) return;
+
+          const length = Math.max(1, Math.floor(ac.sampleRate * duration));
+          const buffer = ac.createBuffer(1, length, ac.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < length; i++) {
+            const env = Math.sin((i / length) * Math.PI);
+            data[i] = (Math.random() * 2 - 1) * env * env;
+          }
+
+          const noise = ac.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = ac.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(centerFreq, ac.currentTime);
+          filter.Q.setValueAtTime(1.4, ac.currentTime);
+
+          const gain = ac.createGain();
+          gain.gain.setValueAtTime(0.0001, ac.currentTime);
+          gain.gain.linearRampToValueAtTime(peakGain, ac.currentTime + duration * 0.25);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + duration);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(ac.destination);
+          noise.start();
+        }
+
+        function playSnap(pitchStart = 320, pitchEnd = 135, duration = 0.055, gainPeak = 0.08) {
+          const ac = ensureContext();
+          if (!ac) return;
+
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(pitchStart, ac.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, pitchEnd), ac.currentTime + duration);
+
+          gain.gain.setValueAtTime(0.0001, ac.currentTime);
+          gain.gain.linearRampToValueAtTime(gainPeak, ac.currentTime + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + duration);
+
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start();
+          osc.stop(ac.currentTime + duration + 0.01);
+        }
+
+        return {
+          isEnabled: () => enabled,
+          setEnabled(val) {
+            enabled = Boolean(val);
+            localStorage.setItem("campus_shield_paper_sfx", String(enabled));
+            if (enabled) {
+              playRustle(0.07, 0.06, 2100);
+              playSnap(280, 420, 0.045, 0.05);
+            }
+          },
+          hover() {
+            playRustle(0.045, 0.025, 2400);
+          },
+          click() {
+            playRustle(0.075, 0.055, 1900);
+            playSnap(360, 150, 0.05, 0.065);
+          },
+          unfold() {
+            playRustle(0.14, 0.07, 1650);
+            setTimeout(() => playSnap(240, 520, 0.07, 0.06), 65);
+          },
+          scanStart() {
+            playRustle(0.11, 0.065, 2000);
+            playSnap(220, 640, 0.12, 0.075);
+          }
+        };
+      })();
+
+      window.CampusPaperAudio = PaperAudio;
+
+      // Sound toggle button
+      const soundBtn = document.getElementById("soundToggle");
+      const soundIcon = document.getElementById("soundIcon");
+      const soundLabel = document.getElementById("soundLabel");
+
+      function syncSoundBtn() {
+        const on = PaperAudio.isEnabled();
+        soundBtn.setAttribute("aria-pressed", String(on));
+        soundIcon.textContent = on ? "🔊" : "🔇";
+        soundLabel.textContent = on ? "Paper SFX" : "Muted";
+      }
+      syncSoundBtn();
+
+      soundBtn.addEventListener("click", function () {
+        PaperAudio.setEnabled(!PaperAudio.isEnabled());
+        syncSoundBtn();
+      });
+
+      // --- Ambient Lighting Mode (Day & Night compatible) ---
+      const lightingModes = [
+        { id: "studio", icon: "✨", label: "Studio" },
+        { id: "amber", icon: "🌅", label: "Amber" },
+        { id: "cobalt", icon: "💠", label: "Cobalt" }
+      ];
+      let lightingIdx = Math.max(
+        0,
+        lightingModes.findIndex((m) => m.id === localStorage.getItem("campus_shield_lighting"))
+      );
+      const lightingBtn = document.getElementById("lightingToggle");
+      const lightingIcon = document.getElementById("lightingIcon");
+      const lightingLabel = document.getElementById("lightingLabel");
+
+      function applyLighting(idx) {
+        const mode = lightingModes[idx % lightingModes.length];
+        document.documentElement.setAttribute("data-lighting", mode.id);
+        localStorage.setItem("campus_shield_lighting", mode.id);
+        lightingIcon.textContent = mode.icon;
+        lightingLabel.textContent = mode.label;
+        if (window.__campusThreeUpdateLighting) {
+          window.__campusThreeUpdateLighting(mode.id, document.documentElement.getAttribute("data-theme"));
+        }
+      }
+      applyLighting(lightingIdx);
+
+      lightingBtn.addEventListener("click", function () {
+        lightingIdx = (lightingIdx + 1) % lightingModes.length;
+        applyLighting(lightingIdx);
+        PaperAudio.click();
+      });
+
+      // --- Day / Night Theme Toggle ---
+      const themeBtn = document.getElementById("themeToggle");
+      const themeIcon = document.getElementById("themeIcon");
+      const themeLabel = document.getElementById("themeLabel");
+      const root = document.documentElement;
+
+      function syncThemeButton(theme) {
+        if (theme === "dark") {
+          icon = "☀️";
+          lbl = "Day";
+        } else {
+          icon = "🌙";
+          lbl = "Night";
+        }
+        themeIcon.textContent = icon;
+        themeLabel.textContent = lbl;
+        if (window.__campusThreeUpdateLighting) {
+          window.__campusThreeUpdateLighting(
+            root.getAttribute("data-lighting") || "studio",
+            theme
+          );
+        }
+      }
+      syncThemeButton(root.getAttribute("data-theme"));
+
+      themeBtn.addEventListener("click", function () {
+        const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        localStorage.setItem("campus_shield_theme", next);
+        syncThemeButton(next);
+        PaperAudio.unfold();
+      });
+
+      // Attach subtle paper audio on interactive controls
+      document.querySelectorAll("a, button").forEach((el) => {
+        el.addEventListener("mouseenter", () => PaperAudio.hover(), { passive: true });
+        if (el.dataset.paperSound === "click") {
+          el.addEventListener("click", () => PaperAudio.click(), { passive: true });
+        }
+      });
+
+      // --- Three.js 3D Layered Papercut Parallax Scenery ---
+      window.addEventListener("DOMContentLoaded", function () {
+        const canvas = document.getElementById("threeParallaxCanvas");
+        if (!canvas || typeof THREE === "undefined") return;
+
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 0, 14);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+        scene.add(ambientLight);
+
+        const keyLight = new THREE.DirectionalLight(0xfff4dc, 0.9);
+        keyLight.position.set(5, 7, 10);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.width = 1024;
+        keyLight.shadow.mapSize.height = 1024;
+        scene.add(keyLight);
+
+        const rimLight = new THREE.PointLight(0x60a5fa, 0.75, 28);
+        rimLight.position.set(-7, -4, 6);
+        scene.add(rimLight);
+
+        // Layered papercut silhouettes (red, yellow, blue + paper backing)
+        const layers = [];
+
+        function makeCutoutShape(w, h, r) {
+          const s = new THREE.Shape();
+          s.moveTo(-w + r, -h);
+          s.lineTo(w - r, -h);
+          s.quadraticCurveTo(w, -h, w, -h + r);
+          s.lineTo(w, h - r);
+          s.quadraticCurveTo(w, h, w - r, h);
+          s.lineTo(-w + r, h);
+          s.quadraticCurveTo(-w, h, -w, h - r);
+          s.lineTo(-w, -h + r);
+          s.quadraticCurveTo(-w, -h, -w + r, -h);
+          return s;
+        }
+
+        const cutoutConfigs = [
+          { color: 0xef4444, z: -5.5, x: -4.2, y: 2.2, scale: 1.55, parallax: 0.25 },
+          { color: 0xf59e0b, z: -3.2, x: 4.5, y: -1.4, scale: 1.4, parallax: 0.45 },
+          { color: 0x2563eb, z: -1.2, x: -3.4, y: -2.5, scale: 1.25, parallax: 0.72 },
+          { color: 0xef4444, z: 0.4, x: 3.8, y: 2.6, scale: 0.95, parallax: 1.0 }
+        ];
+
+        cutoutConfigs.forEach((cfg, idx) => {
+          const shape = makeCutoutShape(1.5, 1.05, 0.35);
+          // Cut a crisp geometric window/ring inside each paper card
+          const hole = new THREE.Path();
+          hole.absarc(0, 0, 0.48 + idx * 0.06, 0, Math.PI * 2, true);
+          shape.holes.push(hole);
+
+          const geom = new THREE.ExtrudeGeometry(shape, {
+            depth: 0.14,
+            bevelEnabled: true,
+            bevelSegments: 2,
+            steps: 1,
+            bevelSize: 0.03,
+            bevelThickness: 0.03
+          });
+          const mat = new THREE.MeshStandardMaterial({
+            color: cfg.color,
+            roughness: 0.85,
+            metalness: 0.04,
+            transparent: true,
+            opacity: 0.26
+          });
+          const mesh = new THREE.Mesh(geom, mat);
+          mesh.position.set(cfg.x, cfg.y, cfg.z);
+          mesh.scale.setScalar(cfg.scale);
+          mesh.rotation.z = (idx % 2 === 0 ? 1 : -1) * 0.14;
+          mesh.receiveShadow = true;
+          mesh.castShadow = true;
+          scene.add(mesh);
+
+          layers.push({
+            mesh,
+            baseX: cfg.x,
+            baseY: cfg.y,
+            baseRotZ: mesh.rotation.z,
+            parallax: cfg.parallax,
+            phase: idx * 1.4
+          });
+        });
+
+        function updateThreeLighting(lightingMode, themeMode) {
+          const isDark = themeMode === "dark";
+          if (lightingMode === "amber") {
+            keyLight.color.setHex(0xffb74d);
+            keyLight.intensity = isDark ? 0.95 : 1.05;
+            rimLight.color.setHex(0xf43f5e);
+            ambientLight.intensity = isDark ? 0.52 : 0.72;
+          } else if (lightingMode === "cobalt") {
+            keyLight.color.setHex(0x93c5fd);
+            keyLight.intensity = isDark ? 1.0 : 0.95;
+            rimLight.color.setHex(0x2563eb);
+            ambientLight.intensity = isDark ? 0.55 : 0.7;
+          } else {
+            keyLight.color.setHex(isDark ? 0xe2e8f0 : 0xfff8eb);
+            keyLight.intensity = isDark ? 0.85 : 0.92;
+            rimLight.color.setHex(isDark ? 0x60a5fa : 0x2563eb);
+            ambientLight.intensity = isDark ? 0.5 : 0.76;
+          }
+          layers.forEach((l) => {
+            l.mesh.material.opacity = isDark ? 0.22 : 0.28;
+          });
+        }
+
+        window.__campusThreeUpdateLighting = updateThreeLighting;
+        updateThreeLighting(
+          root.getAttribute("data-lighting") || "studio",
+          root.getAttribute("data-theme") || "light"
+        );
+
+        let pointerX = 0;
+        let pointerY = 0;
+        let smoothX = 0;
+        let smoothY = 0;
+
+        window.addEventListener(
+          "pointermove",
+          (e) => {
+            pointerX = (e.clientX / window.innerWidth) * 2 - 1;
+            pointerY = -((e.clientY / window.innerHeight) * 2 - 1);
+          },
+          { passive: true }
+        );
+
+        window.addEventListener("resize", () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        const clock = new THREE.Clock();
+        function animate() {
+          requestAnimationFrame(animate);
+          const t = clock.getElapsedTime();
+          smoothX += (pointerX - smoothX) * 0.06;
+          smoothY += (pointerY - smoothY) * 0.06;
+
+          camera.position.x = smoothX * 0.85;
+          camera.position.y = smoothY * 0.6;
+          camera.lookAt(0, 0, -2);
+
+          layers.forEach((layer) => {
+            const floatY = Math.sin(t * 0.75 + layer.phase) * 0.16;
+            const floatX = Math.cos(t * 0.55 + layer.phase) * 0.12;
+            layer.mesh.position.x = layer.baseX + smoothX * layer.parallax * 0.9 + floatX;
+            layer.mesh.position.y = layer.baseY + smoothY * layer.parallax * 0.7 + floatY;
+            layer.mesh.rotation.z = layer.baseRotZ + Math.sin(t * 0.4 + layer.phase) * 0.03 + smoothX * 0.04 * layer.parallax;
+          });
+
+          renderer.render(scene, camera);
+        }
+        animate();
+      });
+    })();
+  </script>
+</body>
+</html>

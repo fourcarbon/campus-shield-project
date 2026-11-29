@@ -1,0 +1,82 @@
+{% extends "scanner/base.html" %}
+
+{% block title %}About — Campus Shield{% endblock %}
+
+{% block content %}
+<style>
+  .about-title {
+    margin-top: 0;
+    margin-bottom: 0.6rem;
+    font-size: 1.75rem;
+    letter-spacing: -0.02em;
+  }
+
+  .feature-list {
+    list-style: none;
+    padding: 0;
+    margin: 1rem 0 1.5rem;
+    display: grid;
+    gap: 0.7rem;
+  }
+
+  .feature-list li {
+    padding: 0.85rem 1rem;
+    border-radius: 12px;
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--blue);
+    transition: transform 0.2s ease, border-left-color 0.25s ease;
+  }
+
+  .feature-list li:nth-child(1) {
+    border-left-color: var(--red);
+  }
+
+  .feature-list li:nth-child(2) {
+    border-left-color: var(--yellow);
+  }
+
+  .feature-list li:nth-child(3) {
+    border-left-color: var(--blue);
+  }
+
+  .feature-list li:nth-child(4) {
+    border-left-color: var(--red);
+  }
+
+  .feature-list li:hover {
+    transform: translateX(4px);
+  }
+
+  .tip-box {
+    padding: 1rem 1.15rem;
+    border-radius: 12px;
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.94rem;
+  }
+</style>
+
+<div class="card">
+  <h1 class="about-title">About Campus Shield</h1>
+  <p style="color: var(--muted); margin-top: 0;">
+    Campus Shield helps students quickly check suspicious links, unexpected files, and photos
+    shared in chats, emails, or campus groups before opening them.
+  </p>
+
+  <h3>What You Get</h3>
+  <ul class="feature-list">
+    <li><strong>Safety Status:</strong> Clear alert levels so you know right away if something looks dangerous, suspicious, or safe.</li>
+    <li><strong>About This Link / File:</strong> Plain-language explanation of what was found and what risk signals appeared.</li>
+    <li><strong>Precautions Before Clicking / Opening:</strong> Practical steps to stay safe before opening or sharing details.</li>
+    <li><strong>Security Check Breakdown:</strong> How many security checks flagged the item out of total checks run.</li>
+  </ul>
+
+  <div class="tip-box">
+    <strong style="color: var(--text);">Campus Safety Tip:</strong> Avoid uploading passwords, ID cards,
+    or sensitive personal documents, and always verify unexpected login or internship links.
+    <p>Disclaimer: Scan results and insights are provided "as is" for informational purposes only. We make no guarantees regarding the accuracy, completeness, or safety of any file, URL, or analysis—a clean report does not guarantee a file is safe, and flagged items may include false positives. Use at your own risk; we accept no liability for any damage, data loss, or security incidents resulting from the use of this tool. Do not upload confidential or sensitive files.</p>
+  </div>
+</div>
+{% endblock %}

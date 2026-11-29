@@ -1,0 +1,65 @@
+{% extends "scanner/base.html" %}
+
+{% block title %}Sign Up — Campus Shield{% endblock %}
+
+{% block content %}
+<style>
+  .auth-card {
+    max-width: 480px;
+    margin: 1.5rem auto;
+  }
+  .auth-card form p {
+    margin-bottom: 0.95rem;
+  }
+  .auth-card input {
+    width: 100%;
+    padding: 0.72rem 0.9rem;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-solid);
+    color: var(--text);
+    margin-top: 0.3rem;
+  }
+  .auth-card .helptext {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 0.25rem;
+  }
+  .auth-submit {
+    width: 100%;
+    padding: 0.85rem;
+    border: none;
+    border-radius: 12px;
+    background: var(--btn-gradient);
+    color: var(--btn-text);
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    margin-top: 0.5rem;
+  }
+</style>
+
+<div class="card auth-card">
+  <h1 style="margin-top: 0;">Sign Up</h1>
+  <p style="color: var(--muted);">Create an account to start scanning links and files.</p>
+
+  {% if limit_error %}
+    <div class="error-box">{{ limit_error }}</div>
+  {% endif %}
+
+  {% if form.non_field_errors %}
+    <div class="error-box">{{ form.non_field_errors }}</div>
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="auth-submit">Create Account</button>
+  </form>
+
+  <p style="margin-top: 1rem; font-size: 0.92rem; color: var(--muted);">
+    Already have an account? <a href="{% url 'login' %}" style="color: var(--blue); font-weight: 600;">Login</a>
+  </p>
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "scanner/base.html" %}
+
+{% block title %}History — Campus Shield{% endblock %}
+
+{% block content %}
+<style>
+  .history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .history-header h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    letter-spacing: -0.02em;
+  }
+
+  .history-badge {
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-solid);
+    color: var(--muted);
+  }
+
+  .history-list {
+    list-style: none;
+    padding: 0;
+    margin: 1.25rem 0 0;
+    display: grid;
+    gap: 0.65rem;
+  }
+
+  .history-item {
+    padding: 0.85rem 1rem;
+    border-radius: 12px;
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--blue);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.9rem;
+    color: var(--text);
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .history-item:nth-child(3n + 1) {
+    border-left-color: var(--blue);
+  }
+
+  .history-item:nth-child(3n + 2) {
+    border-left-color: var(--yellow);
+  }
+
+  .history-item:nth-child(3n) {
+    border-left-color: var(--red);
+  }
+
+  .empty-state {
+    margin-top: 1.25rem;
+    padding: 1rem 1.15rem;
+    border-radius: 12px;
+    background: var(--surface-solid);
+    border: 1px dashed var(--border);
+    color: var(--muted);
+    font-size: 0.94rem;
+  }
+</style>
+
+<div class="card">
+  <div class="history-header">
+    <h1>Search History</h1>
+    <span class="history-badge">View Only</span>
+  </div>
+  <p style="color: var(--muted); margin: 0; font-size: 0.92rem;">
+    Your past scanned links and files (view only).
+  </p>
+
+  {% if entries %}
+    <ul class="history-list" aria-label="Past scan history">
+      {% for item in entries %}
+        <li class="history-item">{{ item.display_target }}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty-state">
+      No past scans saved yet. Run a link or file scan from <a href="{% url 'home' %}" style="color: var(--blue); font-weight: 600;">Home</a> to log your first entry.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
